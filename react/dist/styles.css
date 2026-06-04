@@ -2,9 +2,10 @@ html,
 body {
   margin: 0px;
   padding: 0px;
+  font-family: Arial;
 }
 
-div {
+.halliday-container {
   margin: auto;
   width: max-content;
 }

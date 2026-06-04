@@ -61,7 +61,8 @@ function App() {
   const onActivity = () => openActivity();
 
   return (
-    <div>
+    <div className="halliday-container">
+      <h1>Halliday SDK React.js Example</h1>
       <button onClick={onConnect}>Connect</button>
       <button disabled={!enabled} onClick={onDeposit}>Deposit with Halliday</button>
       <button disabled={!enabled} onClick={onWithdraw}>Withdraw</button>
