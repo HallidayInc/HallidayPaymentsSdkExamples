@@ -26,7 +26,7 @@ git clone https://github.com/HallidayInc/HallidayPaymentsSdkExamples.git
 cd HallidayPaymentsSdkExamples/
 
 npm install
-npm start
+npm run dev
 
 > Running Halliday Payments SDK examples locally.
 
@@ -37,4 +37,4 @@ npm start
 > http://localhost:8080/react/
 ```
 
-Remember to reboot the local server after any React app code changes to rebuild the app (ctrl-c to close in terminal and then `npm start` again).
+Remember to reboot the local server after any React app code changes to rebuild the app (ctrl-c to close in terminal and then `npm run dev` again).
