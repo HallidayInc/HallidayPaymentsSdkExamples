@@ -1,11 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  openHallidayPayments,
-  openWithdraw,
-  openActivity,
-  initializeClient,
-} from '@halliday-sdk/payments';
+  HallidayPaymentsProvider,
+  useHallidayPayments,
+} from '@halliday-sdk/payments/react';
 import { connectSigner } from '@halliday-sdk/payments/ethers';
 import { BrowserProvider } from 'ethers';
 
@@ -15,60 +13,76 @@ if (HALLIDAY_API_KEY === '_your_api_key_here_') {
   alert('HALLIDAY_API_KEY is missing!');
 }
 
+// USDC on Base
 const tokens = ['base:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913'];
 
-const getEthereum = () => window.ethereum || window.phantom.ethereum;
-const getSigner = () =>
-  connectSigner(() => new BrowserProvider(getEthereum()).getSigner());
+const ethereum = window.ethereum || window.phantom?.ethereum;
 
-function App() {
-  const [userWallet, setUserWallet] = useState(null);
-  const [address, setAddress] = useState(null);
-  const [enabled, setEnabled] = useState(false);
+function HallidayEventLogger() {
+  const { instance } = useHallidayPayments();
 
   useEffect(() => {
-    (async () => {
-      const config = { apiKey: HALLIDAY_API_KEY, outputs: tokens };
-      const [existing] = await getEthereum().request({ method: 'eth_accounts' });
-      if (existing) {
-        const signer = getSigner();
-        config.userWallet = signer;
-        setUserWallet(signer);
-        setAddress(existing);
-        setEnabled(true);
-      }
-      await initializeClient(config);
-    })();
+    const offStatus = instance.on('status', (s) => console.log(`status: ${s.type}`));
+    const offError = instance.on('error', (e) =>
+      console.log(`error (${e.source}): ${e.message}`)
+    );
+    const offClose = instance.on('close', () => console.log('widget closed'));
+
+    return () => {
+      offStatus();
+      offError();
+      offClose();
+    };
+  }, [instance]);
+
+  return null;
+}
+
+function App() {
+  const { openDeposit, openWithdrawal, openActivity, updateWallets, isReady } =
+    useHallidayPayments();
+  const [address, setAddress] = useState(null);
+
+  const enabled = address && isReady;
+
+  const connect = () =>
+    ethereum.request({ method: 'eth_requestAccounts' }).then(([a]) => setAddress(a));
+
+  // Reconnect a wallet the user already approved for this page
+  useEffect(() => {
+    ethereum.request({ method: 'eth_accounts' }).then(([a]) => setAddress(a));
   }, []);
 
-  const onConnect = async () => {
-    const [addr] = await getEthereum().request({ method: 'eth_requestAccounts' });
-    setUserWallet(getSigner());
-    setAddress(addr);
-    setEnabled(true);
-  };
+  // The wallet roles are functions, so they are pushed imperatively with
+  // `updateWallets` rather than through the provider's declarative props.
+  useEffect(() => {
+    if (!address) return;
+    const owner = connectSigner(() => new BrowserProvider(ethereum).getSigner(address));
 
-  const onDeposit = () =>
-    openHallidayPayments({ userWallet, destinationAddress: address });
-
-  const onWithdraw = () =>
-    openWithdraw({
-      withdrawInputs: tokens,
-      withdrawFunder: userWallet,
-      // withdrawDestinationAddress: '0x...', // User can set this too
+    updateWallets({
+      owner,
+      deposit: { funders: [owner], destinationAddress: address },
+      withdrawal: { funder: owner },
     });
-
-  const onActivity = () => openActivity();
+  }, [address]);
 
   return (
     <div className="halliday-container">
+      <HallidayEventLogger />
       <h1>Halliday SDK React.js Example</h1>
-      <button onClick={onConnect}>Connect</button>
-      <button disabled={!enabled} onClick={onDeposit}>Deposit with Halliday</button>
-      <button disabled={!enabled} onClick={onWithdraw}>Withdraw</button>
-      <button disabled={!enabled} onClick={onActivity}>Activity</button>
+      <button onClick={connect}>{address ? 'Connected' : 'Connect wallet'}</button>
+      <button disabled={!enabled} onClick={openDeposit}>Deposit with Halliday</button>
+      <button disabled={!enabled} onClick={openWithdrawal}>Withdraw</button>
+      <button disabled={!enabled} onClick={openActivity}>Activity</button>
     </div>
   );
 }
 
-createRoot(document.getElementById('root')).render(<App />);
+createRoot(document.getElementById('root')).render(
+  <HallidayPaymentsProvider
+    apiKey={HALLIDAY_API_KEY}
+    deposit={{ outputs: tokens }}
+    withdrawal={{ inputs: tokens }}>
+    <App />
+  </HallidayPaymentsProvider>
+);
