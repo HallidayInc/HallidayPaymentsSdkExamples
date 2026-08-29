@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Workshop for building onramps and cross-chain swaps with Halliday",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --check server.js && node --check vanilla-js/app.js",
     "build": "esbuild ./react/index.jsx --bundle --outfile=./react/dist/bundle.js --minify --loader:.jsx=jsx",
     "watch": "esbuild ./react/index.jsx --bundle --outfile=./react/dist/bundle.js --loader:.jsx=jsx --watch=forever",
     "dev": "npm run build && (npm run watch & node server.js)"
